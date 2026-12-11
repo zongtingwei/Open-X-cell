@@ -116,6 +116,41 @@ checkpoints/mini-orion/
     └── cell_painting.npz
 ```
 
+## Replogle–Nadig checkpoint and data
+
+The Replogle–Nadig Mini checkpoint was initialized from the Orion-pretrained model and fine-tuned for 20 epochs on K562, RPE1, HepG2 and Jurkat data. It is available under `replogle-nadig/` on Hugging Face. Use this checkpoint for the UPM HepG2 benchmark; the repository-root checkpoint is the Orion-pretrained model.
+
+Fine-tuning used 616,535 cells and 2,000 measured genes. The HepG2 test set matches UPM Figure 2D: 258 perturbation targets, 9,191 measured genes and 18,695 cells, including 512 controls. Expression values are already processed and can be used directly.
+
+[Checkpoint](https://huggingface.co/zongting/Open-X-Cell/resolve/main/replogle-nadig/checkpoint.pt) · [HepG2 test data](https://huggingface.co/zongting/Open-X-Cell/resolve/main/replogle-nadig/data/hepg2_upm_test_fullgene.h5ad.zst)
+
+From the GitHub repository directory, install the inference dependencies:
+
+```bash
+python -m pip install -e . -r requirements/hepg2-inference.txt huggingface_hub
+```
+
+Download the checkpoint and matching inference inputs, then decompress the control cells:
+
+```bash
+hf download zongting/Open-X-Cell \
+  --include "replogle-nadig/checkpoint.pt" "replogle-nadig/benchmark/*" \
+  --local-dir checkpoints/open-x-cell
+
+zstd -d --keep checkpoints/open-x-cell/replogle-nadig/benchmark/inference_controls.h5ad.zst
+```
+
+Run inference on all 258 HepG2 targets:
+
+```bash
+python scripts/predict_upm_hepg2.py \
+  --release checkpoints/open-x-cell/replogle-nadig \
+  --predictions outputs/hepg2 \
+  --device cuda:0
+```
+
+Add `--target EIF2S1` to run one target. Predictions are saved as one NPZ file per target. Inference uses the supplied control sets and priors in `benchmark/priors/`.
+
 ## Inference quickstart
 
 ### 1. Run the included HEK293T example
